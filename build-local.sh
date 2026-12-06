@@ -6,6 +6,8 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 SOURCE="${FILEADMIN_SRC:-${ROOT}/../fileAdmin}"
 VERSION="$(grep -E '^version[[:space:]]*=' "${ROOT}/package/manifest" | awk -F= '{print $2}' | xargs)"
 FNPACK="${ROOT}/fnpack"
+# 签名需要支持 cert 的版本（1.3.4 起）
+FNPACK_VERSION="${FNPACK_VERSION:-1.3.4}"
 
 if [ ! -f "${SOURCE}/go.mod" ]; then
   echo "FileAdmin source not found: ${SOURCE}" >&2
@@ -14,10 +16,10 @@ if [ ! -f "${SOURCE}/go.mod" ]; then
 fi
 
 case "$(uname -s):$(uname -m)" in
-  Linux:x86_64) FNPACK_URL="https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64" ;;
-  Linux:aarch64|Linux:arm64) FNPACK_URL="https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-arm64" ;;
-  Darwin:x86_64) FNPACK_URL="https://static2.fnnas.com/fnpack/fnpack-1.2.3-darwin-amd64" ;;
-  Darwin:arm64) FNPACK_URL="https://static2.fnnas.com/fnpack/fnpack-1.2.3-darwin-arm64" ;;
+  Linux:x86_64) FNPACK_URL="https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-linux-amd64" ;;
+  Linux:aarch64|Linux:arm64) FNPACK_URL="https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-linux-arm" ;;
+  Darwin:x86_64) FNPACK_URL="https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-darwin-amd64" ;;
+  Darwin:arm64) FNPACK_URL="https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-darwin-arm64" ;;
   *)
     echo "Unsupported host: $(uname -s) $(uname -m)" >&2
     exit 1

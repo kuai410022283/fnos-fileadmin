@@ -30,13 +30,15 @@ if errorlevel 1 (
 )
 
 set "FNPACK=%ROOT%fnpack.exe"
+rem 签名需要支持 cert 的版本（1.3.4 起）
+if not defined FNPACK_VERSION set "FNPACK_VERSION=1.3.4"
 if not exist "%FNPACK%" (
-  echo Downloading fnpack...
+  echo Downloading fnpack %FNPACK_VERSION%...
   where curl >nul 2>nul
   if errorlevel 1 (
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -UseBasicParsing -Uri 'https://static2.fnnas.com/fnpack/fnpack-1.2.3-windows-amd64' -OutFile '%FNPACK%'"
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -UseBasicParsing -Uri 'https://static2.fnnas.com/fnpack/fnpack-%FNPACK_VERSION%-windows-amd64' -OutFile '%FNPACK%'"
   ) else (
-    curl.exe -fL --retry 3 -o "%FNPACK%" "https://static2.fnnas.com/fnpack/fnpack-1.2.3-windows-amd64"
+    curl.exe -fL --retry 3 -o "%FNPACK%" "https://static2.fnnas.com/fnpack/fnpack-%FNPACK_VERSION%-windows-amd64"
   )
   if errorlevel 1 (
     echo Failed to download fnpack.
@@ -73,7 +75,16 @@ set "OUT=%ROOT%fileadmin_all_v%VERSION%.fpk"
 move /Y "%ROOT%fileadmin.fpk" "%OUT%" >nul
 if errorlevel 1 goto :fail
 
-for /f "usebackq delims=" %%H in (`powershell -NoProfile -Command "(Get-FileHash -LiteralPath '%OUT%' -Algorithm SHA256).Hash.ToLower()"`) do set "HASH=%%H"
+rem 用 certutil 计算 SHA256（不依赖 PowerShell 模块自动加载），第二行即小写十六进制
+set "HASH="
+for /f "skip=1 delims=" %%H in ('certutil -hashfile "%OUT%" SHA256') do (
+  if not defined HASH set "HASH=%%H"
+)
+if not defined HASH (
+  echo Could not compute SHA256 for %OUT%.
+  goto :fail
+)
+set "HASH=%HASH: =%"
 > "%OUT%.sha256" echo %HASH%  fileadmin_all_v%VERSION%.fpk
 
 echo Built %OUT%
