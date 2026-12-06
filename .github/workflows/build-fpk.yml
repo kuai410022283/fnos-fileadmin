@@ -6,7 +6,7 @@ on:
       fileadmin_version:
         description: "FileAdmin version, three segments (for example 1.0.2)"
         required: true
-        default: "1.0.48"
+        default: "1.0.49"
         type: string
       fileadmin_ref:
         description: "FileAdmin git ref to build (tag, branch or commit)"
@@ -20,7 +20,8 @@ on:
 env:
   FILEADMIN_REPO: kuai410022283/fileadmin
   PACKAGE_NAME: fileadmin
-  FNPACK_VERSION: 1.2.3
+  # 1.3.x is required for the cert/signing flow; 1.2.3 cannot sign at all.
+  FNPACK_VERSION: 1.3.4
 
 permissions:
   contents: write
@@ -33,6 +34,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Optional: set both repository secrets to produce a signed, publishable
+      # package. Without them the workflow falls back to --nosign.
+      FNPACK_DEVELOPER_KEY: ${{ secrets.FNPACK_DEVELOPER_KEY }}
+      FNPACK_DEVELOPER_CRT: ${{ secrets.FNPACK_DEVELOPER_CRT }}
     steps:
       - name: Checkout packaging repository
         uses: actions/checkout@v4
@@ -120,6 +126,17 @@ jobs:
           chmod +x fnpack
           ./fnpack --help || true
 
+      - name: Import developer certificate
+        if: env.FNPACK_DEVELOPER_KEY != '' && env.FNPACK_DEVELOPER_CRT != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "${FNPACK_DEVELOPER_KEY}" >developer.key
+          printf '%s\n' "${FNPACK_DEVELOPER_CRT}" >developer.crt
+          chmod 600 developer.key
+          ./fnpack cert import -key ./developer.key -crt ./developer.crt
+          ./fnpack cert status
+
       - name: Build FPK
         id: fpk
         shell: bash
@@ -127,7 +144,15 @@ jobs:
           RAW: ${{ steps.version.outputs.raw }}
         run: |
           set -euo pipefail
-          ./fnpack build --directory package
+          # fnpack 1.3.x refuses to build without an imported certificate, so the
+          # job falls back to an unsigned package (local testing only) when the
+          # signing secrets are not configured.
+          if ./fnpack cert status 2>&1 | grep -qi "certificate is ready"; then
+            ./fnpack build --directory package
+          else
+            echo "::notice::No developer certificate configured; building an unsigned package that cannot be published."
+            ./fnpack build --directory package --nosign
+          fi
           BUILT="$(find . -maxdepth 2 -name '*.fpk' -type f | head -n 1)"
           if [ -z "${BUILT}" ]; then
             echo "::error::fnpack did not produce a .fpk file"
@@ -138,6 +163,11 @@ jobs:
           sha256sum "${NAME}" >"${NAME}.sha256"
           echo "name=${NAME}" >>"${GITHUB_OUTPUT}"
           ls -lh "${NAME}" "${NAME}.sha256"
+
+      - name: Remove signing material
+        if: always()
+        shell: bash
+        run: rm -f developer.key developer.crt
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

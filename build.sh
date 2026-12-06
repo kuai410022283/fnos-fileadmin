@@ -33,7 +33,19 @@ else
 fi
 
 echo "Packaging ${APPNAME} ${VERSION} (${PLATFORM})"
-"${FNPACK}" build --directory "${PACKAGE}"
+
+# fnpack 1.3.x refuses to build without an imported developer certificate, so
+# fall back to an unsigned package (local debugging only) when none is present.
+BUILD_ARGS=()
+if "${FNPACK}" cert status 2>&1 | grep -qi "certificate is ready"; then
+  echo "Signing with the imported developer certificate."
+else
+  echo "WARNING: no developer certificate imported; building an unsigned package (--nosign)." >&2
+  echo "         Import one with 'fnpack cert import -key ... -crt ...' before publishing." >&2
+  BUILD_ARGS=("--nosign")
+fi
+
+"${FNPACK}" build --directory "${PACKAGE}" ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"}
 
 BUILT="$(find "${ROOT}" -maxdepth 2 -name '*.fpk' -type f | head -n 1)"
 [ -n "${BUILT}" ] || {

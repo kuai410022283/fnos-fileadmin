@@ -23,7 +23,7 @@
 |---|---|
 | appname | `fileadmin` |
 | 显示名称 | FileAdmin |
-| 版本 | `1.0.48`（`x.y.z` 三段式） |
+| 版本 | `1.0.49`（`x.y.z` 三段式） |
 | 架构 | `all`：`x86_64` + `aarch64` |
 | 服务端口 | 安装时配置，默认 `18080` |
 | 入口 | `http://NAS-IP:端口/login` |
@@ -36,7 +36,7 @@
 从 [Releases](https://github.com/kuai410022283/fnos-fileadmin/releases) 下载最新：
 
 ```text
-fileadmin_all_v1.0.48.fpk
+fileadmin_all_v1.0.49.fpk
 ```
 
 在飞牛 NAS：
@@ -132,21 +132,21 @@ Framing ... violates the following Content Security Policy directive:
 
 在 GitHub Actions 中运行 **Build fnOS FPK**，填写：
 
-- `fileadmin_version`：`1.0.48`
+- `fileadmin_version`：`1.0.49`
 - `fileadmin_ref`：`main`，或 FileAdmin 的 tag/commit
 
 生成：
 
 ```text
-fileadmin_all_v1.0.48.fpk
-fileadmin_all_v1.0.48.fpk.sha256
+fileadmin_all_v1.0.49.fpk
+fileadmin_all_v1.0.49.fpk.sha256
 ```
 
 ### 打 tag 触发
 
 ```bash
-git tag v1.0.48
-git push origin v1.0.48
+git tag v1.0.49
+git push origin v1.0.49
 ```
 
 工作流会构建 `.fpk` 并创建 GitHub Release。
@@ -157,9 +157,11 @@ git push origin v1.0.48
 2. 使用 Go 1.26.9 交叉编译 Linux `amd64` 和 `arm64`
 3. 将二进制放入 `package/app/server/`
 4. 更新 manifest 版本
-5. 下载并运行飞牛 `fnpack`
+5. 下载并运行飞牛 `fnpack` 1.3.4
 6. 生成 `fileadmin_all_v<version>.fpk`
 7. 上传构建产物；tag 构建额外创建 Release
+
+工作流默认没有开发者证书，会产出 `--nosign` 无签名包（仅供测试）。在仓库 Secrets 中配置 `FNPACK_DEVELOPER_KEY`（developer.key 内容）与 `FNPACK_DEVELOPER_CRT`（developer.crt 内容）后，工作流会先 `fnpack cert import` 再签名打包，产物可直接提交上架。私钥只放在 Secrets 里，不要提交到仓库。
 
 ## 一键本地打包
 
@@ -186,7 +188,7 @@ export FILEADMIN_SRC=/path/to/fileAdmin
 1. 读取 `package/manifest` 中的版本号
 2. 交叉编译 `linux/amd64` 和 `linux/arm64`
 3. 下载对应平台的 fnpack
-4. 生成 `fileadmin_all_v1.0.48.fpk`
+4. 生成 `fileadmin_all_v1.0.49.fpk`
 5. 生成 `.sha256`
 
 ## 手动打包（可选）
@@ -196,21 +198,21 @@ export FILEADMIN_SRC=/path/to/fileAdmin
 ```bash
 # 在 FileAdmin 源码目录
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-  go build -trimpath -ldflags "-s -w -X main.version=v1.0.48" \
+  go build -trimpath -ldflags "-s -w -X main.version=v1.0.49" \
   -o /path/to/fnos-fileadmin/package/app/server/fileadmin_x86_64 \
   ./cmd/fileadmin
 
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 \
-  go build -trimpath -ldflags "-s -w -X main.version=v1.0.48" \
+  go build -trimpath -ldflags "-s -w -X main.version=v1.0.49" \
   -o /path/to/fnos-fileadmin/package/app/server/fileadmin_aarch64 \
   ./cmd/fileadmin
 ```
 
-下载 fnpack：
+下载 fnpack（当前官方版本 1.3.4）：
 
 ```bash
 curl -fL -o fnpack \
-  https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64
+  https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64
 chmod +x fnpack
 ```
 
@@ -220,10 +222,20 @@ chmod +x fnpack
 ./build.sh
 ```
 
+fnpack 1.3.x 的 `fnpack build` 需要已导入开发者证书，否则会直接失败。导入证书后再打包才是可上架的签名包：
+
+```bash
+fnpack cert import -key ./developer.key -crt ./developer.crt
+fnpack cert status
+./build.sh
+```
+
+没有证书时 `build.sh` 会自动改用 `--nosign` 生成无签名包，仅用于本地调试，不能提交上架。
+
 生成：
 
 ```text
-fileadmin_all_v1.0.48.fpk
+fileadmin_all_v1.0.49.fpk
 ```
 
 ## 目录结构
@@ -273,7 +285,7 @@ fileadmin_all_v1.0.48.fpk
 | `platform=x86/arm/all` | `platform=all`，实际包含 x86_64 与 aarch64 二进制 |
 | 文件读写路径安全 | FileAdmin 服务端规范化路径、拒绝目录穿越、软链逃逸防护 |
 | 付费声明 | 本应用免费，无付费功能 |
-| 版本号三段式 | manifest 中为 `1.0.48`，工作流强制校验 `x.y.z` 或 `x.y.z-m` |
+| 版本号三段式 | manifest 中为 `1.0.49`，工作流强制校验 `x.y.z` 或 `x.y.z-m` |
 | 应用名称不得以飞牛开头 | 名称为 `FileAdmin`，appname 为 `fileadmin` |
 
 ## 说明与边界
