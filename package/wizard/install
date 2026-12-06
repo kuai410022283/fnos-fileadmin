@@ -39,7 +39,7 @@
           },
           {
             "min": 8,
-            "max": 128,
+            "max": 16,
             "message": "${install.passwordLengthMsg}"
           }
         ]

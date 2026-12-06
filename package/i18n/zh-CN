@@ -14,7 +14,7 @@ portPatternMsg="端口必须是数字"
 portRangeMsg="端口必须在 1-65535 之间"
 passwordLabel="管理员初始密码"
 passwordRequiredMsg="管理员密码不能为空"
-passwordLengthMsg="密码长度必须在 8-128 位之间"
+passwordLengthMsg="密码长度必须在 8-16 位之间"
 
 [uninstall]
 stepTitle="卸载 FileAdmin"

@@ -17,13 +17,18 @@ if [ "${ACTION}" != "delete" ]; then
   exit 0
 fi
 
-case "${TRIM_PKGVAR}" in
-  ""|"/"|"/var"|"/var/apps"|"/vol")
-    echo "拒绝删除不安全的路径：${TRIM_PKGVAR}" >&2
+# TRIM_PKGVAR is a symlink to /vol{n}/@appdata/{appname}. Running "rm -rf" on the
+# link would only delete the framework symlink and leave the data behind, so
+# resolve it first and delete nothing that is not the fnOS data directory.
+DATA_DIR="$(readlink -f "${TRIM_PKGVAR}" 2>/dev/null || true)"
+case "${DATA_DIR}" in
+  /vol[0-9]*/@appdata/*) ;;
+  *)
+    echo "拒绝删除不安全的路径：${DATA_DIR:-${TRIM_PKGVAR}}" >&2
     exit 1
     ;;
 esac
 
-echo "正在删除 FileAdmin 数据：${TRIM_PKGVAR}"
-rm -rf -- "${TRIM_PKGVAR}"
+echo "正在删除 FileAdmin 数据：${DATA_DIR}"
+rm -rf -- "${DATA_DIR}"
 exit 0

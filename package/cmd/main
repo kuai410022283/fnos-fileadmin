@@ -7,16 +7,23 @@ TRIM_APPDEST="${TRIM_APPDEST:-${APP_ROOT}/app}"
 TRIM_PKGVAR="${TRIM_PKGVAR:-${APP_ROOT}/var}"
 TRIM_PKGTMP="${TRIM_PKGTMP:-${APP_ROOT}/tmp}"
 
-PORT="${TRIM_SERVICE_PORT:-18080}"
-if [ -f "${TRIM_PKGVAR}/server_port" ]; then
-  SAVED_PORT="$(head -n 1 "${TRIM_PKGVAR}/server_port" 2>/dev/null | tr -d '[:space:]')"
-  if [ -n "${SAVED_PORT}" ]; then
-    PORT="${SAVED_PORT}"
-  fi
-fi
 CONFIG="${TRIM_PKGVAR}/config.yaml"
 PID_FILE="${TRIM_PKGVAR}/fileadmin.pid"
 LOG_FILE="${TRIM_PKGVAR}/fileadmin.log"
+
+# config.yaml is what the binary actually listens on, so it is the authoritative
+# source for the port. server_port only records the installer choice, and
+# TRIM_SERVICE_PORT is unset because the package does not declare service_port.
+config_port() {
+  [ -f "${CONFIG}" ] || return 1
+  awk '/^[[:space:]]*addr:/{ if (match($0, /:[0-9]+"/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit } }' "${CONFIG}" 2>/dev/null
+}
+
+PORT="$(config_port || true)"
+if [ -z "${PORT}" ] && [ -f "${TRIM_PKGVAR}/server_port" ]; then
+  PORT="$(head -n 1 "${TRIM_PKGVAR}/server_port" 2>/dev/null | tr -d '[:space:]')"
+fi
+[ -n "${PORT}" ] || PORT="${TRIM_SERVICE_PORT:-18080}"
 
 case "$(uname -m)" in
   x86_64|amd64) BINARY_ARCH="x86_64" ;;
@@ -54,6 +61,20 @@ healthy() {
   running
 }
 
+# The package does not declare service_port, so fnOS cannot pre-check the port.
+# Detect a conflict here to give the user an actionable reason instead of a
+# generic "start failed" message.
+port_in_use() {
+  local pattern="[:.]${PORT}[[:space:]]"
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltn 2>/dev/null | grep -qE "${pattern}"
+  elif command -v netstat >/dev/null 2>&1; then
+    netstat -ltn 2>/dev/null | grep -qE "${pattern}"
+  else
+    return 1
+  fi
+}
+
 start_process() {
   if running; then
     log_msg "already running (PID $(head -n 1 "${PID_FILE}"))"
@@ -65,6 +86,10 @@ start_process() {
   fi
   if [ ! -f "${BINARY}" ]; then
     fail "缺少可执行文件 ${BINARY}"
+    return 1
+  fi
+  if port_in_use; then
+    fail "启动失败：端口 ${PORT} 已被占用（可能是残留的 FileAdmin 进程），请检查后重试"
     return 1
   fi
 

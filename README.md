@@ -44,7 +44,7 @@ fileadmin_all_v1.0.48.fpk
 1. 打开 **应用中心**
 2. 选择 **手动安装 / 开发导入**
 3. 选择 `.fpk`
-4. 在安装向导中设置服务端口和 FileAdmin 管理员初始密码（默认 `admin123`，建议修改）
+4. 在安装向导中设置服务端口和 FileAdmin 管理员初始密码（8-16 位，默认 `admin123`，建议修改）
 5. 安装完成后从桌面打开 FileAdmin
 6. 登录用户名为 `admin`，密码为安装时设置的值
 
@@ -62,7 +62,7 @@ fileadmin_all_v1.0.48.fpk
 当前安装向导支持：
 
 - **服务端口**：`wizard_port`，默认 `18080`
-- **管理员初始密码**：`wizard_admin_password`，默认 `admin123`
+- **管理员初始密码**：`wizard_admin_password`，8-16 位，默认 `admin123`（应用侧与安装向导使用同一长度规则）
 - 数据处理方式：卸载时保留或删除应用数据
 
 安装向导**不支持原生的目录选择器**。fnOS 的 `wizard` 字段类型只有 `text`、`password`、`radio`、`checkbox`、`select`、`switch`、`tips`，没有文件选择器类型。

@@ -14,7 +14,7 @@ portPatternMsg="Port must contain digits only"
 portRangeMsg="Port must be between 1 and 65535"
 passwordLabel="Initial administrator password"
 passwordRequiredMsg="Administrator password is required"
-passwordLengthMsg="Password must be between 8 and 128 characters"
+passwordLengthMsg="Password must be between 8 and 16 characters"
 
 [uninstall]
 stepTitle="Uninstall FileAdmin"
